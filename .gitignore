@@ -1,0 +1,34 @@
+# --- Python / environment ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# --- secrets: never commit keys (AWS, Langfuse/LangSmith, LLM APIs) ---
+.env
+.env.*
+!.env.example
+*.pem
+
+# --- macOS / editors ---
+.DS_Store
+.idea/
+.vscode/
+
+# --- data: large, and rebuilt by the scripts (see SUBSET.md "Rebuild") ---
+data/*
+# ...except hand-checked bench answers: human work that cannot be regenerated
+!data/interim/
+data/interim/*
+!data/interim/bench_verification*.csv
+
+# --- built indexes (placeholders until L4 exists; adjust to the real paths) ---
+qdrant_storage/
+index/artifacts/

@@ -1,0 +1,576 @@
+{
+  "synthetic": true,
+  "note": "Test fixtures, not real case law.",
+  "authorities": [
+    {
+      "authority_id": "STUB-A",
+      "title": "Case A (thesis authority)",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-A"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2012-05-10",
+      "year": 2012,
+      "judges": [],
+      "bench_size": 3,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [
+        "CrPC s.482"
+      ],
+      "in_tier2": true,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-B",
+      "title": "Case B (later, smaller bench)",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-B"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2015-03-02",
+      "year": 2015,
+      "judges": [],
+      "bench_size": 2,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [
+        "CrPC s.482"
+      ],
+      "in_tier2": true,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-C",
+      "title": "Case C (earlier, larger bench)",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-C"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "1998-08-21",
+      "year": 1998,
+      "judges": [],
+      "bench_size": 5,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": true,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [
+        "CrPC s.482"
+      ],
+      "in_tier2": true,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-D",
+      "title": "Case D (High Court)",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-D"
+      ],
+      "court": "high_court",
+      "court_name": "High Court",
+      "court_rank": 2,
+      "decision_date": "2016-07-14",
+      "year": 2016,
+      "judges": [],
+      "bench_size": 2,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [
+        "CrPC s.482"
+      ],
+      "in_tier2": false,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-E",
+      "title": "Case E (after the as-of date)",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-E"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2022-02-09",
+      "year": 2022,
+      "judges": [],
+      "bench_size": 3,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [
+        "CrPC s.482"
+      ],
+      "in_tier2": true,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-F",
+      "title": "Case F (later, equal bench)",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-F"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2017-11-06",
+      "year": 2017,
+      "judges": [],
+      "bench_size": 3,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [
+        "CrPC s.482"
+      ],
+      "in_tier2": true,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-ASOF-DAY",
+      "title": "Decided ON the as-of date",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-ASOF-DAY"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2020-01-01",
+      "year": 2020,
+      "judges": [],
+      "bench_size": 3,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [
+        "CrPC s.482"
+      ],
+      "in_tier2": false,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-ASOF-BEFORE",
+      "title": "Decided the day before as-of",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-ASOF-BEFORE"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2019-12-31",
+      "year": 2019,
+      "judges": [],
+      "bench_size": 3,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [
+        "CrPC s.482"
+      ],
+      "in_tier2": false,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-SAMEDAY",
+      "title": "Same day as Case A, same bench",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-SAMEDAY"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2012-05-10",
+      "year": 2012,
+      "judges": [],
+      "bench_size": 3,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [
+        "CrPC s.482"
+      ],
+      "in_tier2": false,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-LARGE-LATER",
+      "title": "Larger bench, later than A",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-LARGE-LATER"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2018-09-27",
+      "year": 2018,
+      "judges": [],
+      "bench_size": 5,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": true,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [
+        "CrPC s.482"
+      ],
+      "in_tier2": true,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-NINE",
+      "title": "Nine-judge bench",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-NINE"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2017-08-24",
+      "year": 2017,
+      "judges": [],
+      "bench_size": 9,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": true,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [],
+      "in_tier2": false,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-SINGLE",
+      "title": "Single-judge SC bench",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-SINGLE"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2011-04-04",
+      "year": 2011,
+      "judges": [],
+      "bench_size": 1,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [],
+      "in_tier2": false,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-EARLY-SMALL",
+      "title": "Earlier and smaller than A",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-EARLY-SMALL"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "1990-02-02",
+      "year": 1990,
+      "judges": [],
+      "bench_size": 2,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [],
+      "in_tier2": false,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-UNK-BENCH",
+      "title": "SC case, bench unknown",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-UNK-BENCH"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2014-06-06",
+      "year": 2014,
+      "judges": [],
+      "bench_size": null,
+      "bench_size_known": false,
+      "bench_size_source": "none",
+      "is_constitution_bench": null,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [],
+      "in_tier2": false,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-HC-UNK",
+      "title": "HC stub from a citation: no date, no bench",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-HC-UNK"
+      ],
+      "court": "high_court",
+      "court_name": "High Court",
+      "court_rank": 2,
+      "decision_date": null,
+      "year": null,
+      "judges": [],
+      "bench_size": null,
+      "bench_size_known": false,
+      "bench_size_source": "none",
+      "is_constitution_bench": null,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [],
+      "in_tier2": false,
+      "is_stub": true
+    },
+    {
+      "authority_id": "STUB-OVERRULED",
+      "title": "Overruled by STUB-LARGE-LATER",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-OVERRULED"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2008-01-15",
+      "year": 2008,
+      "judges": [],
+      "bench_size": 3,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "overruled",
+      "status_set_by": "STUB-LARGE-LATER",
+      "statutes": [
+        "CrPC s.482"
+      ],
+      "in_tier2": false,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-DOUBTED",
+      "title": "Doubted by STUB-F",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-DOUBTED"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2009-09-09",
+      "year": 2009,
+      "judges": [],
+      "bench_size": 2,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "doubted",
+      "status_set_by": "STUB-F",
+      "statutes": [],
+      "in_tier2": false,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-PER-INCURIAM",
+      "title": "Held per incuriam",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-PER-INCURIAM"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2006-03-03",
+      "year": 2006,
+      "judges": [],
+      "bench_size": 2,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "per_incuriam",
+      "status_set_by": "STUB-LARGE-LATER",
+      "statutes": [],
+      "in_tier2": false,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-REFERRED",
+      "title": "Referred to a larger bench",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-REFERRED"
+      ],
+      "court": "supreme_court",
+      "court_name": "supreme_court",
+      "court_rank": 3,
+      "decision_date": "2016-12-01",
+      "year": 2016,
+      "judges": [],
+      "bench_size": 3,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "referred_to_larger_bench",
+      "status_set_by": "STUB-NINE",
+      "statutes": [],
+      "in_tier2": false,
+      "is_stub": false
+    },
+    {
+      "authority_id": "STUB-TRIBUNAL",
+      "title": "Tribunal decision",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-TRIBUNAL"
+      ],
+      "court": "tribunal",
+      "court_name": "tribunal",
+      "court_rank": 1,
+      "decision_date": "2001-10-10",
+      "year": 2001,
+      "judges": [],
+      "bench_size": 1,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [],
+      "in_tier2": false,
+      "is_stub": true
+    },
+    {
+      "authority_id": "STUB-PRE1950",
+      "title": "Pre-1950 authority (Federal Court era)",
+      "nc_display": null,
+      "citation_forms": [
+        "STUB-PRE1950"
+      ],
+      "court": "other",
+      "court_name": "Federal Court",
+      "court_rank": 1,
+      "decision_date": "1944-05-05",
+      "year": 1944,
+      "judges": [],
+      "bench_size": 3,
+      "bench_size_known": true,
+      "bench_size_source": "manual",
+      "is_constitution_bench": false,
+      "status": "unknown",
+      "status_set_by": null,
+      "statutes": [],
+      "in_tier2": false,
+      "is_stub": true
+    }
+  ],
+  "expected": [
+    {
+      "parent": "STUB-A",
+      "counter": "STUB-B",
+      "as_of": "2020-01-01",
+      "outcome": "pruned",
+      "reason": "SMALLER_BENCH"
+    },
+    {
+      "parent": "STUB-A",
+      "counter": "STUB-D",
+      "as_of": "2020-01-01",
+      "outcome": "pruned",
+      "reason": "LOWER_COURT"
+    },
+    {
+      "parent": "STUB-A",
+      "counter": "STUB-E",
+      "as_of": "2020-01-01",
+      "outcome": "pruned",
+      "reason": "FUTURE_LAW"
+    },
+    {
+      "parent": "STUB-A",
+      "counter": "STUB-C",
+      "as_of": "2020-01-01",
+      "outcome": "valid",
+      "reason": "LARGER_BENCH_PREVAILS"
+    },
+    {
+      "parent": "STUB-A",
+      "counter": "STUB-F",
+      "as_of": "2020-01-01",
+      "outcome": "live_vulnerability",
+      "reason": "COORDINATE_LATER"
+    },
+    {
+      "parent": "STUB-A",
+      "counter": "AIR-19xx-MISSING",
+      "as_of": "2020-01-01",
+      "outcome": "pruned",
+      "reason": "UNRESOLVED_CITATION"
+    },
+    {
+      "parent": "STUB-A",
+      "counter": "STUB-ASOF-DAY",
+      "as_of": "2020-01-01",
+      "outcome": "TBD",
+      "note": "brief says 'before this date' -> a case ON the date should be FUTURE_LAW (strict <)"
+    },
+    {
+      "parent": "STUB-A",
+      "counter": "STUB-UNK-BENCH",
+      "as_of": "2020-01-01",
+      "outcome": "TBD",
+      "note": "bench unknown: policy not decided (bench rules fire? skip? flag?)"
+    },
+    {
+      "parent": "STUB-A",
+      "counter": "STUB-HC-UNK",
+      "as_of": "2020-01-01",
+      "outcome": "TBD",
+      "note": "no date and no bench: policy not decided"
+    }
+  ]
+}
