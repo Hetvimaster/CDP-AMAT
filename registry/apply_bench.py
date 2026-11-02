@@ -19,6 +19,13 @@ import pandas as pd
 DB_PATH = "data/registry.duckdb"
 CONSTITUTION_MIN = 5   # ASSUMPTION: Constitution Bench = 5 or more judges. Confirm against the brief.
 
+# Benches the parser cannot read (OCR damage) but that were checked by hand against the PDF page 1.
+# Keep this list short. Each entry gets bench_size_source = "manual".
+MANUAL_BENCH = {
+    # 2024INSC113 Electoral Bonds. OCR printed "CJl" and "8 R Gavai" (= B R Gavai)
+    "2024_2_420_616": ["Dr Dhananjaya Y Chandrachud", "B.R. Gavai", "J.B. Pardiwala",
+                       "Manoj Misra", "Sanjiv Khanna"],
+}
 
 def main() -> None:
     ap = argparse.ArgumentParser()
@@ -31,6 +38,9 @@ def main() -> None:
         for f in sorted(Path(f"data/parsed/year={y}").glob("*.json")):
             d = json.loads(f.read_text())
             b = d.get("bench") or {}
+            if d["authority_id"] in MANUAL_BENCH:   # hand-verified against the PDF header
+                js = MANUAL_BENCH[d["authority_id"]]
+                b = {"status": "ok", "judges": js, "bench_size": len(js), "source": "manual"}
             ok = b.get("status") == "ok" and b.get("bench_size")
             rows.append({
                 "authority_id": d["authority_id"],
