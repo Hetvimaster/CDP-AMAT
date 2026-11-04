@@ -1,18 +1,20 @@
 """
 registry/citations.py - find reporter citations in judgment text and turn each into a normalised key.
 
-Kinds (patterns taken from real 2018 snippets, see the self-test):
+Kinds (patterns taken from real snippets, see the self-test):
     SCC         (2006) 4 SCC 1                       -> SCC|2006|4|1
     AIR         AIR 1960 SC 675 / AIR 1954 Bombay 50 -> AIR|1960|SC|675 / AIR|1954|BOMBAY|50
     SCC_ONLINE  2012 SCC OnLine Del 4000             -> SCCOL|2012|DEL|4000
     SCR         [2018] 10 S.C.R. 1005                -> SCR|2018|10|1005
+                [1993] 1 Suppl. SCR 607              -> SCR|1993|SUPP1|607   (registry: "[1959] SUPP. 1 S.C.R. 133")
+                [1966] SCR 145 (no volume)           -> SCR|1966||145        (resolver matches by year + page range)
     INSC        2024 INSC 744 / 2018INSC696          -> INSC|2024|744
 
 This module reads no files. Matching a key to an authority_id is a separate step.
 Only formats that were actually seen are matched. Anything else is MISSED ON PURPOSE;
 run the coverage report to see what is being missed before adding a pattern.
 
-    python registry/citations.py                       self-test
+    python registry/citations.py                          self-test
     python registry/citations.py --coverage --year 2018   which "SCC" / "AIR" mentions are not captured
 """
 import argparse
@@ -24,31 +26,44 @@ from collections import Counter
 from dataclasses import dataclass
 
 YEAR = r"(?:19|20)\d{2}"
+SCC_TAIL = r"SCC\s*,?\s+(\d{1,4})\b"            # "SCC 1" and "SCC, 1"
+GLUE = r"(?<!\d)(?:\d{1,2})?"                   # a footnote number glued in front: "41980 Supp SCC 183"
 
-# (2006) 4 SCC 1   also inside brackets: [(1980) 2 SCC 341]
-SCC_RE = re.compile(rf"[\(\[]\s*({YEAR})\s*[\)\]]\s*(\d{{1,3}})\s+SCC\s+(\d{{1,4}})\b")
-# 2018 (7) SCC 225   1970(1) SCC 509   (year first, volume in brackets)
-SCC_YV_RE = re.compile(rf"(?<!\d)({YEAR})\s*\(\s*(\d{{1,3}})\s*\)\s*SCC\s+(\d{{1,4}})\b")
+# (2006) 4 SCC 1   (2006) 8SCC 254   (2014) 12 SCC, 133   also inside brackets: [(1980) 2 SCC 341]
+SCC_RE = re.compile(rf"[\(\[]\s*({YEAR})\s*[\)\]]\s*(\d{{1,3}})\s*{SCC_TAIL}")
+# 1974) 2 SCC 777   (opening bracket lost in the PDF text)
+SCC_LOST_RE = re.compile(rf"(?<!\d)({YEAR})\)\s*(\d{{1,3}})\s*{SCC_TAIL}")
+# 2018 (7) SCC 225   1970(1) SCC 509   22001 (2) SCC 570 (year first, volume in brackets, maybe a glued footnote number)
+SCC_YV_RE = re.compile(rf"{GLUE}({YEAR})\s*\(\s*(\d{{1,3}})\s*\)\s*{SCC_TAIL}")
 # 2012 3 SCC 1   (year and volume with no brackets at all)
-SCC_BARE_RE = re.compile(rf"(?<!\d)({YEAR})\s+(\d{{1,3}})\s+SCC\s+(\d{{1,4}})\b")
-# (1993) Supp. 1 SCC 96   1992 Supp (3) SCC 217   1981 Supp SCC 87   (1985) Suppl. SCC 205
+SCC_BARE_RE = re.compile(rf"(?<!\d)({YEAR})\s+(\d{{1,3}})\s+{SCC_TAIL}")
+# (1993) Supp. 1 SCC 96   1992 Supp (3) SCC 217   1981 Supp SCC 87   (1985) Suppl. SCC 205   1992 (Supp) 3 SCC 217
 SCC_SUPP_RE = re.compile(
-    rf"(?<!\d)\(?\s*({YEAR})\s*\)?\s*Suppl?\.?\s*(?:\(\s*(\d{{1,3}})\s*\)|(\d{{1,3}}))?\s*SCC\s+(\d{{1,4}})\b")# 2011 AIR SCW 2383   (AIR Supreme Court Weekly)
-AIRSCW_RE = re.compile(rf"(?<!\d)({YEAR})\s+AIR\s+SCW\s+(\d{{1,5}})\b")# 2012 SCC OnLine Del 4000.  A footnote number is often glued in front ("31976 SCC OnLine Cal 222"),
+    rf"{GLUE}\(?\s*({YEAR})\s*\)?\s*\(?\s*Suppl?\.?\s*\)?\s*(?:\(\s*(\d{{1,3}})\s*\)|(\d{{1,3}}))?\s*{SCC_TAIL}")
+# 2011 AIR SCW 2383   (AIR Supreme Court Weekly)
+AIRSCW_RE = re.compile(rf"(?<!\d)({YEAR})\s+AIR\s+SCW\s+(\d{{1,5}})\b")
+# 2012 SCC OnLine Del 4000.  A footnote number is often glued in front ("31976 SCC OnLine Cal 222"),
 # so up to two digits before the year are allowed and then dropped from the match.
 SCCOL_RE = re.compile(
     rf"(?:\d{{1,2}})?\(?({YEAR})\)?\s+SCC\s+On\s?Line\s+(?:([A-Za-z][A-Za-z&. ]{{0,10}}?)\s+)?(\d{{1,5}})\b", re.I)
-# AIR 1960 SC 675   AIR 1954 Bombay 50
-AIR_RE = re.compile(rf"\bAIR\s+(?:\(\d{{1,3}}\)\s*)?({YEAR})\s+([A-Za-z&]+\.?(?:\s+[A-Za-z&]+\.?)?)\s+(\d{{1,5}})\b")
-# [2018] 10 S.C.R. 1005   (needs a page number, so the running head "[2018] 14 S.C.R." never matches)
-SCR_RE = re.compile(rf"\[\s*({YEAR})\s*\]\s*(\d{{1,2}})\s+S\.?\s?C\.?\s?R\.?\s+(\d{{1,4}})\b")
+# AIR 1960 SC 675   AIR 1954 Bombay 50   AIR 1954 S.C. 282   AIR 1976SC 222   AIR 1990 Mad.12   AIR (1989) KER.177
+_WORD = r"[A-Za-z&]+(?:\.[A-Za-z&]*)*\.?"
+AIR_RE = re.compile(rf"\bAIR\s+(?:\(\d{{1,3}}\)\s*)?\(?({YEAR})\)?\s*({_WORD}(?:\s+{_WORD})?)\s*(\d{{1,5}})\b")
+# [2018] 10 S.C.R. 1005   (1961) 1 SCR 779   (needs a page number, so the running head "[2018] 14 S.C.R." never matches)
+_SCR = r"S\.?\s?C\.?\s?R\.?"
+SCR_RE = re.compile(rf"[\[\(]\s*({YEAR})\s*[\]\)]\s*(\d{{1,2}})\s+{_SCR}\s+(\d{{1,4}})\b")
+# [1993] 1 Suppl. SCR 607   [1963] Suppl. SCR 885   [1959] SUPP. 1 S.C.R. 133 (registry form)
+SCR_SUPP_RE = re.compile(
+    rf"[\[\(]\s*({YEAR})\s*[\]\)]\s*(?:(\d{{1,2}})\s+)?Suppl?\.?\s*(?:(\d{{1,2}})\s+)?{_SCR}\s+(\d{{1,4}})\b", re.I)
+# [1966] SCR 145   (no volume; old style)
+SCR_NOVOL_RE = re.compile(rf"[\[\(]\s*({YEAR})\s*[\]\)]\s*{_SCR}\s+(\d{{1,4}})\b")
 # 2024 INSC 744 (text) and 2018INSC696 (registry)
 INSC_RE = re.compile(rf"\b({YEAR})\s?INSC\s?(\d{{1,5}})\b")
 
 
 @dataclass(frozen=True)
 class Citation:
-    kind: str      # SCC | AIR | SCC_ONLINE | SCR | INSC
+    kind: str      # SCC | AIR | AIR_SCW | SCC_ONLINE | SCR | INSC
     key: str       # normalised, e.g. "SCC|2006|4|1"
     raw: str       # the matched text
     start: int
@@ -56,34 +71,50 @@ class Citation:
 
 
 def _letters(s: str) -> str:
-    """'P& H' -> 'PH', 'Bombay' -> 'BOMBAY'."""
+    """'P& H' -> 'PH', 'Bombay' -> 'BOMBAY', 'S.C.' -> 'SC'."""
     return re.sub(r"[^A-Z]", "", s.upper())
+
+
+def _add(found: list, kind: str, key: str, text: str, m, group: int = 0) -> None:
+    s = m.start(group)          # group=1 drops a glued footnote number in front of the year
+    found.append(Citation(kind, key, text[s:m.end()], s, m.end()))
+
+
+def _is_running_head(text: str, m) -> bool:
+    return "REPORTS" in text[max(0, m.start() - 30):m.start()].upper()
 
 
 def extract_citations(text: str) -> list[Citation]:
     found: list[Citation] = []
     for m in SCC_RE.finditer(text):
-        found.append(Citation("SCC", f"SCC|{m[1]}|{int(m[2])}|{int(m[3])}", m.group(0), m.start(), m.end()))
+        _add(found, "SCC", f"SCC|{m[1]}|{int(m[2])}|{int(m[3])}", text, m)
+    for m in SCC_LOST_RE.finditer(text):
+        _add(found, "SCC", f"SCC|{m[1]}|{int(m[2])}|{int(m[3])}", text, m)
     for m in SCC_YV_RE.finditer(text):
-        found.append(Citation("SCC", f"SCC|{m[1]}|{int(m[2])}|{int(m[3])}", m.group(0), m.start(), m.end()))
+        _add(found, "SCC", f"SCC|{m[1]}|{int(m[2])}|{int(m[3])}", text, m, 1)
     for m in SCC_BARE_RE.finditer(text):
-        found.append(Citation("SCC", f"SCC|{m[1]}|{int(m[2])}|{int(m[3])}", m.group(0), m.start(), m.end()))
+        _add(found, "SCC", f"SCC|{m[1]}|{int(m[2])}|{int(m[3])}", text, m)
     for m in SCC_SUPP_RE.finditer(text):
         vol = m[2] or m[3] or ""
-        found.append(Citation("SCC", f"SCC|{m[1]}|SUPP{int(vol) if vol else ''}|{int(m[4])}", m.group(0), m.start(), m.end()))
+        _add(found, "SCC", f"SCC|{m[1]}|SUPP{int(vol) if vol else ''}|{int(m[4])}", text, m, 1)
     for m in AIRSCW_RE.finditer(text):
-        found.append(Citation("AIR_SCW", f"AIRSCW|{m[1]}|{int(m[2])}", m.group(0), m.start(), m.end()))
+        _add(found, "AIR_SCW", f"AIRSCW|{m[1]}|{int(m[2])}", text, m)
     for m in SCCOL_RE.finditer(text):
-        found.append(Citation("SCC_ONLINE", f"SCCOL|{m[1]}|{_letters(m[2] or '')}|{int(m[3])}",
-                              text[m.start(1):m.end()], m.start(1), m.end()))
+        _add(found, "SCC_ONLINE", f"SCCOL|{m[1]}|{_letters(m[2] or '')}|{int(m[3])}", text, m, 1)
     for m in AIR_RE.finditer(text):
-        found.append(Citation("AIR", f"AIR|{m[1]}|{_letters(m[2])}|{int(m[3])}", m.group(0), m.start(), m.end()))
+        _add(found, "AIR", f"AIR|{m[1]}|{_letters(m[2])}|{int(m[3])}", text, m)
     for m in SCR_RE.finditer(text):
-        if "REPORTS" in text[max(0, m.start() - 30):m.start()].upper():   # running head, not a citation
-            continue
-        found.append(Citation("SCR", f"SCR|{m[1]}|{int(m[2])}|{int(m[3])}", m.group(0), m.start(), m.end()))
+        if not _is_running_head(text, m):
+            _add(found, "SCR", f"SCR|{m[1]}|{int(m[2])}|{int(m[3])}", text, m)
+    for m in SCR_SUPP_RE.finditer(text):
+        if not _is_running_head(text, m):
+            vol = m[2] or m[3] or ""
+            _add(found, "SCR", f"SCR|{m[1]}|SUPP{int(vol) if vol else ''}|{int(m[4])}", text, m)
+    for m in SCR_NOVOL_RE.finditer(text):
+        if not _is_running_head(text, m):
+            _add(found, "SCR", f"SCR|{m[1]}||{int(m[2])}", text, m)
     for m in INSC_RE.finditer(text):
-        found.append(Citation("INSC", f"INSC|{m[1]}|{int(m[2])}", m.group(0), m.start(), m.end()))
+        _add(found, "INSC", f"INSC|{m[1]}|{int(m[2])}", text, m)
 
     found.sort(key=lambda c: (c.start, -(c.end - c.start)))
     out, last_end = [], -1
@@ -150,6 +181,25 @@ def self_test() -> int:
         ("page references are not citations", "(SCC p. 8, para 10) and (SCC pp. 39-40 & 42, paras 14 & 16)", []),
         ("parallel SCC series cite is not captured", "[(1995) 2 SCC 99 : 1995 SCC (Cri) 329 : JT (1995) 1 SC 496]", ["SCC|1995|2|99"]),
         ("plain prose has none", "The appeal is allowed. No costs.", []),
+        # ---- new in this version ----
+        ("SCR supplementary, volume before Suppl.", "referred to Para 18 [1993] 1 Suppl. SCR 607 referred to Para 3", ["SCR|1993|SUPP1|607"]),
+        ("SCR supplementary, no volume", "referred to Para 21 (a) [1963] Suppl. SCR 885 referred to", ["SCR|1963|SUPP|885"]),
+        ("SCR supplementary, registry form", "[1959] SUPP. 1 S.C.R. 133", ["SCR|1959|SUPP1|133"]),
+        ("SCR with no volume", "Case Law Reference [1966] SCR 145 referred to Para 3", ["SCR|1966||145"]),
+        ("SCR in round brackets", "personal property 2 (1961) 1 SCR 779", ["SCR|1961|1|779"]),
+        ("parallel SCC and SUPP SCR", "(1994) Supp. 1 SCC 734 : [1993] 1 Suppl. SCR 607; Madhav", ["SCC|1994|SUPP1|734", "SCR|1993|SUPP1|607"]),
+        ("running head with no page is still ignored", "COURT REPORTS [2019] 2 S.C.R. BIR SINGH v. M", []),
+        ("AIR with dotted court", "followed in AIR 1954 S.C. 282 and", ["AIR|1954|SC|282"]),
+        ("AIR with dotted two-letter court", "see AIR 1996 A.P. 102 where", ["AIR|1996|AP|102"]),
+        ("AIR glued year and court", "reported in AIR 1976SC 222 in which", ["AIR|1976|SC|222"]),
+        ("AIR with court glued to page", "AIR 1990 Mad.12 held", ["AIR|1990|MAD|12"]),
+        ("AIR with year in brackets", "Anr., AIR (1989) KER.177 and", ["AIR|1989|KER|177"]),
+        ("SCC with the SCC glued to the volume", "Ltd. (2006) 8SCC 254 held", ["SCC|2006|8|254"]),
+        ("SCC with a comma after SCC", "State, (2014) 12 SCC, 133 and", ["SCC|2014|12|133"]),
+        ("SCC Supp with a glued footnote number", "Union of India 41980 Supp SCC 183 and", ["SCC|1980|SUPP|183"]),
+        ("SCC year-first with a glued footnote number", "Ors. 22001 (2) SCC 570 and", ["SCC|2001|2|570"]),
+        ("SCC with the opening bracket lost", "Ors. 1974) 2 SCC 777 and", ["SCC|1974|2|777"]),
+        ("(Supp) in brackets (assumed shape)", "Indra Sawhney 1992 (Supp) 3 SCC 217 and", ["SCC|1992|SUPP3|217"]),
     ]
     failed = 0
     for name, text, want in cases:
@@ -159,11 +209,20 @@ def self_test() -> int:
         print(("PASS " if ok else "FAIL ") + name, "->", got if not ok else len(got))
         if not ok:
             print("     wanted", want)
-    forms = keys_from_forms(["[2018] 10 S.C.R. 1005", "2018INSC696"])
-    ok = forms == ["SCR|2018|10|1005", "INSC|2018|696"]
-    failed += not ok
-    print(("PASS " if ok else "FAIL ") + "registry citation_forms", "->", forms)
-    n = len(cases) + 1
+    reg = [
+        (["[2018] 10 S.C.R. 1005", "2018INSC696"], ["SCR|2018|10|1005", "INSC|2018|696"]),
+        (["[1959] SUPP. 1 S.C.R. 133"], ["SCR|1959|SUPP1|133"]),
+        (["[1996] SUPP. 10 S.C.R. 105"], ["SCR|1996|SUPP10|105"]),
+        (["[1955] 2 S.C.R. 955", "1955INSC63"], ["SCR|1955|2|955", "INSC|1955|63"]),
+    ]
+    for forms, want in reg:
+        got = keys_from_forms(forms)
+        ok = got == want
+        failed += not ok
+        print(("PASS " if ok else "FAIL ") + "registry citation_forms", forms, "->", got if not ok else "ok")
+        if not ok:
+            print("     wanted", want)
+    n = len(cases) + len(reg)
     print(f"\n{n - failed}/{n} checks passed")
     return 1 if failed else 0
 

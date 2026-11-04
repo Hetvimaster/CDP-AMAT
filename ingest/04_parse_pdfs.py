@@ -72,13 +72,16 @@ FALLBACK_START = re.compile(r"^[A-Z][A-Za-z .'\-]{2,50},\s*(?:JJ?|CJI|CJ)\.?\s+1
 FALLBACK_LINE = re.compile(r"^[A-Z][A-Z .'\-]{3,50},\s*(?:JJ?|CJI|CJ)\.?$", re.M)
 
 def find_body_marker(cleaned: str):
-    """First body marker that is followed by a judge's name (or the newer 'Judgment / Order of the
-    Supreme Court' heading). If none qualifies, fall back to the first match, as before."""
+    """First body marker NOT followed by lower-case prose. A real marker is followed by a judge's name
+    ('UDAY UMESH LALIT, J.'), a heading ('J U D G M E N T', 'O R D E R') or a case title;
+    headnote prose is followed by ordinary words ('this Court, the structure as ...').
+    If every match is prose, fall back to the first match."""
     first = None
     for m in BODY_MARKER.finditer(cleaned):
         if first is None:
             first = m
-        if HEADING_MARKER.match(m.group(0)) or JUDGE_AFTER_MARKER.match(cleaned[m.end(): m.end() + 160]):
+        nxt = cleaned[m.end(): m.end() + 40].lstrip(" \t\n:.-–—")
+        if HEADING_MARKER.match(m.group(0)) or (nxt and not nxt[0].islower()):
             return m
     return first
 def _mostly_upper(s: str) -> bool:

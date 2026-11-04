@@ -1,34 +1,24 @@
-# SUBSET.md: Tier 2 test slice (full text + embeddings)
+CDP-AMAT, status from B (nothing here needs your reply except the 3 decisions at the end)
 
-Decided 3 November 2026 by B. C to acknowledge.
+Slice: Tier 2 = judgments decided in 2018 and 2019, 1,842 of the 38,394 unique judgments in the
+registry (the dataset lists 43,578 rows; 5,181 are exact duplicates). Details in SUBSET.md.
 
-## Slice
-Decision years **2018 and 2019**, one contiguous window, as the brief allows (2 to 3 years).
-Every bench size in those years is kept. Nothing is dropped for having fewer than 5 judges.
+Registry contract v1 is in shared/schemas.py. authority_id is an opaque string, do not parse it
+(ids include a few shapes such as S_1992_2_454_1007). decision_date can be None for stubs. status
+defaults to "unknown" (not "active"), because treatment labels are not extracted yet.
+Synthetic fixtures for the pruning tests are in mock/stub_registry.json (all ids start STUB-).
 
-## Size (from data/registry.duckdb)
-| Year | Judgments | 2 judges | 3 judges | 5 judges |
-|---|---|---|---|---|
-| 2018 | 793 | 612 | 168 | 13 |
-| 2019 | 1,049 | 848 | 194 | 7 |
-| Total | 1,842 | 1,460 | 362 | 20 |
+Bench size is NOT in the dataset metadata (it holds one judge name, e.g. Kesavananda lists only the CJ).
+I parse it from page 1 of the PDF, so it is known only inside the slice and unknown (bench_size_known
+= False) for every other judgment. Inside the slice: 138 benches checked by hand against the PDF
+headers, all 138 correct (all 20 five-judge benches included). The slice has 20 benches of 5 judges
+and none of 7 or more, so rule 8 can fire on real data but test larger benches with the stub.
 
-The slice has 20 benches of 5 judges, so rule 8 (LARGER_BENCH_PREVAILS) can fire on real data.
-No bench of 7 or more is in the slice. Test those cases with the hand-made registry cases.
+Decisions I need from you and Prof. Mehta:
+1. What do rules 7, 8, 10 and 11 do when a bench is unknown (fire, skip, or flag)?
+2. A case decided ON the as-of date: FUTURE_LAW? (brief says "before this date", so I assume yes)
+3. Court rank values (supreme court 3, high court 2, tribunal 1: my proposal, in schemas.py).
+Please also send me the 11-rule list; the stub's expected outcomes only cover rules 1, 2, 6, 7, 8, 10.
 
-## Indexing rules
-- The indexer takes its list from the registry (`in_tier2 = TRUE`), not from the PDF folders.
-- Skip `extra_case` in the three 2018 two-case PDFs whose second case has its own registry row
-  (`2018_4_509_520`, `2018_4_599_611`, `2018_6_838_852`). Its text is identical to that row's text.
-- Three more 2018 PDFs hold a second case with no registry row (Wockhardt in `2018_12_263_281`,
-  Suresh Kumar Kohli in `2018_3_287_323`, Mohan Lal v. Nand Lal in `2018_3_68_82`).
-  Their `extra_case` text (12, 22 and 9 paragraphs) is not indexed for now.
-
-## Bench-size accuracy
-138 benches in 2018 and 2019 were checked by hand against the PDF headers: 138 correct
-(67 of 2 judges, 51 of 3, all 20 of 5). The 2- and 3-judge groups are random samples, so they are
-not population estimates. 2024 benches are NOT hand-verified.
-
-## Outside the slice
-- 2024 is downloaded and parsed (782 judgments, benches of 2, 3, 5, 7, 8 and 9) but is not embedded.
-- All other years are Tier 1 (registry only). Citations to them still resolve in the registry.
+Citation resolution (rule 1, UNRESOLVED_CITATION) has a problem I am still measuring; I will send
+numbers in a few days.
