@@ -43,17 +43,17 @@ def build_scr_index(reg: pd.DataFrame):
         by_year[y].append((s, e, aid))
     return exact, ranges, by_year
 
-
 def resolve_scr(key: str, exact, ranges, by_year) -> list[str]:
     _, y, vol, pg = key.split("|")
     y, pg = int(y), int(pg)
     if vol:                                            # plain or SUPP volume
         if key in exact:
             return [exact[key]]
-        return [a for s, e, a in ranges.get((y, vol), []) if s <= pg <= e]
-    # no volume: any case of that year whose page range contains the page (several candidates are normal)
-    return [a for s, e, a in by_year.get(y, []) if s <= pg <= e]
-
+        hits = [(s, e, a) for s, e, a in ranges.get((y, vol), []) if s <= pg <= e]
+    else:                                              # no volume: any case of that year containing the page
+        hits = [(s, e, a) for s, e, a in by_year.get(y, []) if s <= pg <= e]
+    starts = [a for s, e, a in hits if s == pg]        # a parallel cite names the FIRST page: prefer the case starting there
+    return starts or [a for s, e, a in hits]
 
 def main() -> None:
     if not HEADNOTES.exists():
