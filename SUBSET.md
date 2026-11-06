@@ -1,47 +1,24 @@
-# SUBSET.md: Tier 2 test slice (single source of truth)
+CDP-AMAT, status from B (nothing here needs your reply except the 3 decisions at the end)
 
-Generated 2026-11-01 by `registry/make_subset_md.py`. Numbers come from `data/registry.duckdb`, the parse reports and the hand-verification CSVs.
+Slice: Tier 2 = judgments decided in 2018 and 2019, 1,842 of the 38,394 unique judgments in the
+registry (the dataset lists 43,578 rows; 5,181 are exact duplicates). Details in SUBSET.md.
 
-## Decision
-- **Tier 2 slice: judgments decided in 2018, 2019** (all bench sizes kept, none dropped for small benches).
-- Proposed by Member B. Open to change by the team; widen after the pipeline passes end to end.
-- The slice is defined by the registry (`in_tier2 = TRUE`), not by PDF folders. A judgment can be listed under two year folders, so folders can double count.
+Registry contract v1 is in shared/schemas.py. authority_id is an opaque string, do not parse it
+(ids include a few shapes such as S_1992_2_454_1007). decision_date can be None for stubs. status
+defaults to "unknown" (not "active"), because treatment labels are not extracted yet.
+Synthetic fixtures for the pruning tests are in mock/stub_registry.json (all ids start STUB-).
 
-## What is in the slice
-- Judgments in the slice: **1,842** (registry total: 38,394)
-- By decision year: 2018: 793, 2019: 1,049
-- Decision dates range from 2018-01-04 to 2019-12-18
-- Bench size known (parsed from the page-1 header): 1,842 of 1,842
-- Bench size distribution: 2 judges: 1,460, 3 judges: 362, 5 judges: 20
-- Constitution benches (5 or more judges): 20
-- Bench accepted although the header has no 'JJ.' ending (flag `no_tail`): 3
+Bench size is NOT in the dataset metadata (it holds one judge name, e.g. Kesavananda lists only the CJ).
+I parse it from page 1 of the PDF, so it is known only inside the slice and unknown (bench_size_known
+= False) for every other judgment. Inside the slice: 138 benches checked by hand against the PDF
+headers, all 138 correct (all 20 five-judge benches included). The slice has 20 benches of 5 judges
+and none of 7 or more, so rule 8 can fire on real data but test larger benches with the stub.
 
-## Bench verification (hand-checked against the PDF page-1 header)
-- **138 judgments checked** (2018: 83, 2019: 55); **138 agree** with the registry.
-- Constitution benches (5+ judges) in the slice: 20; checked: 20.
-- Checked by bench size (registry value): 2 judges: 67 of 1,460, 3 judges: 51 of 362, 5 judges: 20 of 20
-- Rows accepted without a 'JJ.' ending: 3 in the slice.
-- This shows the parser reads the printed header correctly. It does not test whether the header matches who actually sat. Only clean-text years were checked.
+Decisions I need from you and Prof. Mehta:
+1. What do rules 7, 8, 10 and 11 do when a bench is unknown (fire, skip, or flag)?
+2. A case decided ON the as-of date: FUTURE_LAW? (brief says "before this date", so I assume yes)
+3. Court rank values (supreme court 3, high court 2, tribunal 1: my proposal, in schemas.py).
+Please also send me the 11-rule list; the stub's expected outcomes only cover rules 1, 2, 6, 7, 8, 10.
 
-## Text parsing status in the slice
-- `ok`: 1,832
-- `unnumbered`: 9
-- `no_body_marker`: 1
-- Judgments with at least one skipped paragraph number: 85 (total skipped numbers: 136). A skipped number may be a lost paragraph or a gap in the source; not yet separated.
-
-## Known limits (at the time of writing)
-- Bench size is **not** in the metadata. It is parsed from page 1 of the PDF, so it is **unknown** for every judgment outside this slice (`bench_size_known = FALSE`). Rules that compare benches cannot fire on those authorities until the team agrees what to do.
-- Judge names are cleaned strings, not canonical IDs. Do not count or group by judge name yet.
-- Some PDFs contain more than one case. Not yet handled; the registry row describes the first case only.
-- Registry `title` is copied from the metadata and is sometimes wrong (e.g. one title starts with a bench line). Do not rely on it for matching.
-- Years 2012 and 2017 are OCR scans (unreliable bench and paragraph parsing). 2018, 2019 and 2025 are clean digital text. Other years have not been checked.
-
-## Rebuild
-```bash
-python ingest/02_download_tier2.py --years 2018
-python ingest/04_parse_pdfs.py --year 2018
-python ingest/02_download_tier2.py --years 2019
-python ingest/04_parse_pdfs.py --year 2019
-python registry/apply_bench.py --years 2018 2019 --mark-tier2
-python registry/make_subset_md.py --years 2018 2019
-```
+Citation resolution (rule 1, UNRESOLVED_CITATION) has a problem I am still measuring; I will send
+numbers in a few days.

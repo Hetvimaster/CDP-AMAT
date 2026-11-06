@@ -38,14 +38,15 @@ DATE_RE = re.compile(
     # month first; tolerates "NOVEMBER, 14, 2019" and OCR "NOVEMBER23,2017"
     rf"\b(?:{MONTHS})\s*,?\s*\d{{1,2}}\s*,?\s*\d{{4}}\b"
     # day first: "03 January 2025"
-    rf"|\b\d{{1,2}}\s+(?:{MONTHS})\s+\d{{4}}\b",
+    rf"|\b\d{{1,2}}\s+(?:{MONTHS})\s*,?\s*\d{{4}}\b",
     re.I,
 )
 LOOSE_DATE_RE = re.compile(r"\b[A-Z]{3,10}\s+\d{1,2}\s*,?\s*\d{4}\b")  # tolerates typos like JANAURY / missing comma
 BRACKET_RE = re.compile(r"\[([^\[\]]{3,400}?)\]", re.S)
 BRACKET_PAREN_RE = re.compile(r"\[([^\[\]]{3,400}?)\)", re.S)          # OCR: "[A, B, JJ.)"
+ROUND_RE = re.compile(r"\(([^()]{3,400}?)\)", re.S)                    # 2024: "(A and B, JJ.)"
 TAIL_RE = re.compile(r"[,\s]*\b(JJ|J|CJI|CJ)\b\.?\s*$", re.I)
-TITLE_TOKENS = {"CJI", "CJ", "C.J.", "C.J", "ACJ"}
+TITLE_TOKENS = {"CJI", "CJL", "CJ", "C.J.", "C.J", "ACJ"}
 SEP_RE = re.compile(r"\s+(?:AND|ANO)\s+|\s*&\s*", re.I)                 # "AND", OCR "ANO", and "&"
 # a period typed instead of a comma: "A. K. SIKRI. S. ABDUL" (3+ letters, period, space, an initial)
 PERIOD_SEP_RE = re.compile(r"(?<=[A-Za-z]{3})\.\s+(?=[A-Z]\.)")
@@ -70,16 +71,32 @@ def _clean(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+# a piece that is ONLY initials ("B.R", "A. K."): a comma was typed where a period belongs
+INITIALS_ONLY = re.compile(r"^(?:[A-Z]\.\s*){1,3}[A-Z]\.?$")
+
+
 def _names_from(body: str) -> list[str]:
     """Split the text inside the bracket (judge-tail already removed) into names."""
     body = PERIOD_SEP_RE.sub(",", body)
     body = SEP_RE.sub(",", body)
-    names, seen = [], set()
+    toks = []
     for tok in body.split(","):
         tok = _clean(tok.replace("*", ""))                   # "*" marks the author judge
-        tok = re.sub(r"\s+(?:CJI|CJ|ACJ)\.?$", "", tok, flags=re.I)
+        tok = re.sub(r"\s+(?:CJI|CJL|CJ|ACJ)\.?$", "", tok, flags=re.I)
         if not tok or tok.upper().rstrip(".") in TITLE_TOKENS:
             continue
+        toks.append(tok)
+    # "B.R, Gavai" is one judge, not two: glue initials-only pieces to the next piece
+    merged, i = [], 0
+    while i < len(toks):
+        if INITIALS_ONLY.match(toks[i]) and i + 1 < len(toks):
+            merged.append(toks[i] + " " + toks[i + 1])
+            i += 2
+        else:
+            merged.append(toks[i])
+            i += 1
+    names, seen = [], set()
+    for tok in merged:
         key = re.sub(r"[^A-Z]", "", tok.upper())
         if key and key not in seen:
             seen.add(key)
@@ -105,7 +122,7 @@ def parse_bench(first_page_text: str) -> BenchResult:
     after = text[m.end():]
 
     # 1) normal rule: first bracket (strict "]" first, then OCR ")" closers) ending in J/JJ/CJI/CJ
-    for rx in (BRACKET_RE, BRACKET_PAREN_RE):
+    for rx in (BRACKET_RE, BRACKET_PAREN_RE, ROUND_RE):
         for b in rx.finditer(after):
             content = _clean(b.group(1))
             if not TAIL_RE.search(content):
@@ -160,6 +177,14 @@ if __name__ == "__main__":
         ("single name, no ending",
          "MAY 01, 2019\n[A. K. SIKRI]\nx", "no_bracket", None),
         ("no date at all", "no date here", "no_date", None),
+                ("2024 day-first with comma after month",
+         "27 September, 2024\n[Pamidighantam Sri Narasimha and Sandeep Mehta,* JJ.]\nIssue", "ok", 2),
+        ("2024 round brackets",
+         "03 October 2024\n(Vikram Nath and Prasanna B. Varale, JJ.)\nIssue", "ok", 2),
+        ("2024 comma typed instead of period in initials",
+         "15 March 2024\n[Dr Dhananjaya Y Chandrachud, CJI, Sanjiv Khanna, B.R, Gavai, J.B. Pardiwala and Manoj Misra, JJ.]\nx", "ok", 5),
+        ("2024 OCR 'CJl' and '8 R Gavai' (stays unknown on purpose)",
+         "15 February 2024\n[Dr Dnhananjaya Y Chandrachud,* CJl, 8 R Gavai, J B Pardiwala, Manoj Misra and Sanjiv Khanna,* JJ.]\nx", "suspect_names", None),
     ]
     failed = 0
     for name, text, want_status, want_size in cases:
