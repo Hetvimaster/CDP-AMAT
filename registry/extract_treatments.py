@@ -62,11 +62,13 @@ IMPORTANT = {"OVERRULED", "PER_INCURIAM", "DOUBTED", "REFERRED_LARGER_BENCH"}
 # ---- flags -------------------------------------------------------------------------------------------
 PROSPECTIVE = re.compile(r"prospective\s+overrul", re.I)
 AS_DISTINGUISHED = re.compile(r"\bas\s+distinguished\s+from\b", re.I)
-NEG = re.compile(r"\b(?:not|never|nor|neither|no)\b[^.;]{0,25}$", re.I)
+NEG = re.compile(r"\b(?:not|never|nor|neither|no)\b[^.;]{0,25}$|\b(?:cannot|can't|nothing|unable)\b[^.;]{0,70}$", re.I)
 COND = re.compile(r"\b(?:if|whether|unless|would|could|may|might|prayer|prays?|seeks?|sought|contention)\b[^.;]{0,60}$", re.I)
 COND_NEED = re.compile(r"\b(?:needs?|has|have|ought)\s+to\s+be\b[^.;]{0,30}$|\bshould\s+be\b[^.;]{0,30}$", re.I)
 COUNSEL = re.compile(
-    r"\b(?:contend(?:ed|s)?|contentions?|submit(?:ted|s)?|argu(?:ed|es)|urged?|plead(?:ed|s)|counsel|given\s+up|gave\s+up)\b", re.I)
+    r"\b(?:contend(?:ed|s)?|contentions?|submit(?:ted|s)?|submissions?|argu(?:ed|es)|urged?|plead(?:ed|s)|counsel|given\s+up|gave\s+up"
+    r"|fail\s+to\s+see|according\s+to\s+(?:the\s+)?(?:appellants?|respondents?|petitioners?)|relian(?:ce|t)|relied|relies|relying)\b"
+    r"|\bhow\s+can\b[^.;]{0,80}\bbe\s+said\b", re.I)
 DEFINITION = re.compile(
     r"[‘“'\"]\s*per\s+incuriam|\bare\s+those\s+decisions|\bconcept\b|\bincuria\b|\bas\s+to\s+per\s+incuriam", re.I)
 HISTORY = re.compile(r"\b(?:was|were)\s+referred\s+on\b|\bmade\s+a\s+reference\b|\bhad\s+(?:been\s+)?(?:referred|doubted|overruled)\b", re.I)
@@ -97,6 +99,14 @@ DEMO_START = re.compile(r"\s*(?:This|That|These|Those|Such|It|Both|The\s+(?:said
 WIN_BEFORE, WIN_AFTER = 260, 200
 # a named object ("the judgment of Ramesh ...") between a cite and a passive phrase => that cite is the ACTOR
 INTERVENING = re.compile(r"\b(?:judg(?:e)?ments?|decisions?|cases?|views?|rulings?)\s+(?:of|in)\s+(?:the\s+)?[A-Z‘“'\"]")
+
+# ---- short case names ("Pune Municipal Corporation (supra)"): the full cite is printed earlier in the SAME judgment ----
+PARTY = re.compile(
+    r"(?P<p1>(?:[A-Z][\w.&’'\-()]*\s+){1,6}?)(?:v\.|vs\.?|versus)\s+"
+    r"(?:(?!\bv\.|\bvs\.?)[^;\[\]]){2,90}?[\s,:\[(]*$")
+NAME_LEAD = re.compile(r"^(?:(?:The|In|See|Also|Thus|However|Following|Like|And)\s+)+")
+NAME_GENERIC = re.compile(r"^(?:the\s+)?(?:state|union|commissioner|collector|chief)\b", re.I)
+RESPONDENT = re.compile(r"(?:\bv\.|\bvs\.?|\bversus)\s*$", re.I)        # "Koushal v.Naz Foundation": a respondent, not the object
 # ---- sentences and citation clusters ----------------------------------------------------------------------
 _INITIALS_END = re.compile(r"(?:^|[\s(\[“\"‘'])(?:[A-Z]\.){1,3}$")
 _TITLE_END = re.compile(r"(?:^|[\s(\[“\"‘'])(?:Mr|Mrs|Ms|Dr|Smt|Shri|Sri|No|Nos|vs|v|Messrs|Hon|St)\.$")
@@ -202,7 +212,46 @@ def object_clusters(name: str, m, s: str, cls: list[list]) -> list[list]:
     return [cl for cl in cls if cl[0].start >= m.end() and cl[0].start - m.end() <= WIN_AFTER]
 
 
-def hits_with_targets(s: str, prev_text: str = "", in_quote: bool = False) -> list[dict]:
+def norm_name(p1: str) -> str:
+    k = re.sub(r"\([^)]*\)|\bby\s+lrs?\.?|\bthrough\b.*", " ", NAME_LEAD.sub("", p1.strip()), flags=re.I)
+    return " ".join(k.split()).strip(" .,").lower()
+
+
+def doc_names(paras: list[str]) -> dict:
+    """short first-party name -> the citation cluster printed right after it in THIS judgment.
+    Names that point at two different clusters, one-word names and generic names ('State of ...') are dropped."""
+    seen: dict = {}
+    bad: set = set()
+    for text in paras:
+        for cl in clusters(text, extract_citations(text)):
+            m = PARTY.search(text[max(0, cl[0].start - 150):cl[0].start])
+            if not m:
+                continue
+            k = norm_name(m.group("p1"))
+            if len(k.split()) < 2 or len(k) < 6 or NAME_GENERIC.match(k):
+                continue
+            if k in seen and [c.key for c in seen[k]] != [c.key for c in cl]:
+                bad.add(k)
+            seen.setdefault(k, cl)
+    return {k: v for k, v in seen.items() if k not in bad}
+
+
+def name_object(s: str, h: dict, names: dict):
+    """The cluster of the nearest known short name on the OBJECT side of the treatment phrase, or None."""
+    low, m, found = s.lower(), h["m"], []
+    for k in names:
+        for x in re.finditer(r"\b" + re.escape(k) + r"\b", low):
+            if RESPONDENT.search(low[max(0, x.start() - 12):x.start()]):
+                continue
+            if h["side"] == "after":
+                if x.start() >= m.end() and x.start() - m.end() <= WIN_AFTER:
+                    found.append((x.start() - m.end(), k))
+            elif x.end() <= m.start() and m.start() - x.end() <= WIN_BEFORE:
+                found.append((m.start() - x.end(), k))
+    return names[min(found)[1]] if found else None
+
+
+def hits_with_targets(s: str, prev_text: str = "", in_quote: bool = False, names: dict | None = None) -> list[dict]:
     """Treatment hits of one sentence, each with the citation clusters that are its OBJECT."""
     cls = clusters(s, extract_citations(s))
     hits = analyse(s, in_quote)
@@ -215,6 +264,10 @@ def hits_with_targets(s: str, prev_text: str = "", in_quote: bool = False) -> li
             pc = clusters(prev_text, extract_citations(prev_text))      # "This decision was later overruled"
             if pc:
                 objs, basis = [pc[-1]], "prev_sentence"
+        if not objs and names:                                   # "Pune Municipal Corporation (supra)": no citation in this sentence
+            t = name_object(s, h, names)
+            if t:
+                objs, basis = [t], "name"
         out.append({**h, "objs": objs, "basis": basis})
     return out
 
@@ -225,7 +278,7 @@ def tier_of(flags: set, n_objects: int, basis: str) -> str:
     if flags & SOFT:
         return "MEDIUM" if "ACT" in flags else "LOW"
     t = "HIGH" if "ACT" in flags else "MEDIUM"
-    if t == "HIGH" and (n_objects > 1 or basis == "prev_sentence"):
+    if t == "HIGH" and (n_objects > 1 or basis != "same_sentence"):       # a name or previous-sentence link is never HIGH
         t = "MEDIUM"
     return t
 
@@ -266,6 +319,14 @@ def selftest() -> int:
         ("Similar questions for reference to a larger bench had arisen in the case of Abdul Rahim Ismail C. Rahimtoola v. State of Bombay, AIR 1959 SC 1315,wherein this Court rejected the reference as the questions sought to be referred were already settled by an earlier five judge bench.",
          [("REFERRED_LARGER_BENCH", {"NEG"})]),
         ("(1989) 1 SCC 164, this Court set out definition sections where the expression “means” was followed by some words, after which came the expression “and includes” followed by other words.", []),
+        ("Question No.2 41 We having rejected the submission of learned counsel for the appellant that the judgment of Satyawati Sharma is per incuriam.",
+         [("PER_INCURIAM", {"COUNSEL"})]),
+        ("We fail to see that how can Satyawati Sharmajudgment be said as per incuriam.", [("PER_INCURIAM", {"COUNSEL"})]),
+        ("The judgment of Satyawati Sharma cannot be held to be per incuriam either Gian Devi Anand case or Gauri Shanker case.",
+         [("PER_INCURIAM", {"NEG"})]),
+        ("There is nothing in the Satyawati Sharma judgment which can be said to be per incuriam.", [("PER_INCURIAM", {"NEG"})]),
+        ("To refer the case to larger Bench, reliance was placed by the landowners on Sant Lal Gupta v. Modern Coop.",
+         [("REFERRED_LARGER_BENCH", {"COUNSEL"})]),
     ]
     # (name, sentence, previous sentence, expected [(treatment, [cluster key tuples], basis)])
     SS = "same_sentence"
@@ -319,6 +380,19 @@ def selftest() -> int:
          "In State of J&K this Court has followed the decision in G.C. Roy v. State of Orissa, (1992) 1 SCC 508. It also held the same.", 2),
         ("a normal split", "The appeal is allowed. The order is set aside.", 2),
     ]
+    PUNE = ["In Pune Municipal Corporation v. Harakchand Misirimal Solanki, (2014) 3 SCC 183 the Court held X."]
+    name_cases = [
+        ("a short name with (supra) -> the full cite printed earlier in the same judgment", PUNE,
+         "However, as Pune Municipal Corporation (supra) was a judgment by a bench of coordinate strength, we opined that decision is per incuriam.",
+         [("PER_INCURIAM", [("SCC|2014|3|183",)], "name")]),
+        ("a name that is the ACTOR (after a passive phrase) is not the object", PUNE,
+         "The aforesaid judgment was subsequently overruled by the Constitution Bench in Pune Municipal Corporation (supra).",
+         [("OVERRULED", [], SS)]),
+        ("a name that is only the RESPONDENT of the sentence's case is not the object (Naz Foundation)",
+         ["Naz Foundation v. Govt. of NCT of Delhi, 2009 SCC OnLine Del 1762 held Y."],
+         "The judgment in Suresh Kumar Koushal & Anr. v.Naz Foundation & Ors. is hereby overruled for the reasons stated.",
+         [("OVERRULED", [], SS)]),
+    ]
     failed = 0
     for text, want in phrase_cases:
         got = [(h["treatment"], h["flags"] - {"ACT"}) for h in analyse(text)]
@@ -331,12 +405,18 @@ def selftest() -> int:
         ok = got == want
         failed += not ok
         print(("PASS " if ok else "FAIL ") + name, "" if ok else f"\n     got    {got}\n     wanted {want}")
+    for name, paras, text, want in name_cases:
+        got = [(h["treatment"], [tuple(c.key for c in cl) for cl in h["objs"]], h["basis"])
+               for h in hits_with_targets(text, "", False, doc_names(paras))]
+        ok = got == want
+        failed += not ok
+        print(("PASS " if ok else "FAIL ") + name, "" if ok else f"\n     got    {got}\n     wanted {want}")
     for name, text, n in split_cases:
         got = len(split_sentences(text))
         ok = got == n
         failed += not ok
         print(("PASS " if ok else "FAIL ") + name, "" if ok else f"-> {got} sentences, wanted {n}")
-    total = len(phrase_cases) + len(target_cases) + len(split_cases)
+    total = len(phrase_cases) + len(target_cases) + len(name_cases) + len(split_cases)
     print(f"\n{total - failed}/{total} checks passed")
     return 1 if failed else 0
 
@@ -368,7 +448,9 @@ def main() -> None:
         if aid not in src_bench or aid in seen:
             continue
         seen.add(aid)
-        for p in json.load(open(f))["paragraphs"]:
+        paras = json.load(open(f))["paragraphs"]
+        names = doc_names([p["text"] for p in paras])
+        for p in paras:
             text = p["text"]
             for c in extract_citations(text):
                 cite_count[c.key] += 1
@@ -377,7 +459,7 @@ def main() -> None:
                 if not QUICK.search(s):
                     continue
                 in_quote = text[:start].count("“") > text[:start].count("”")
-                hits = hits_with_targets(s, sents[i - 1][0] if i else "", in_quote)
+                hits = hits_with_targets(s, sents[i - 1][0] if i else "", in_quote, names)
                 if not hits:
                     continue
                 stats["sentences_with_treatment"] += 1
